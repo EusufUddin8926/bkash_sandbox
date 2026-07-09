@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+
 import '../services/bkash_service.dart';
 
 class BkashPaymentScreen extends StatefulWidget {
@@ -7,12 +8,7 @@ class BkashPaymentScreen extends StatefulWidget {
   final String intent;
   final String reference;
 
-  const BkashPaymentScreen({
-    super.key,
-    required this.amount,
-    this.intent = 'sale',
-    this.reference = 'TestInvoice001',
-  });
+  const BkashPaymentScreen({super.key, required this.amount, this.intent = 'sale', this.reference = 'TestInvoice001'});
 
   @override
   State<BkashPaymentScreen> createState() => _BkashPaymentScreenState();
@@ -32,11 +28,7 @@ class _BkashPaymentScreenState extends State<BkashPaymentScreen> {
 
   Future<void> _initPayment() async {
     try {
-      final response = await _bkashService.createPayment(
-        widget.amount,
-        widget.intent,
-        widget.reference,
-      );
+      final response = await _bkashService.createPayment(widget.amount, widget.intent, widget.reference);
 
       final bkashURL = response['bkashURL'];
       _paymentID = response['paymentID'];
@@ -67,7 +59,7 @@ class _BkashPaymentScreenState extends State<BkashPaymentScreen> {
             });
           },
           onNavigationRequest: (NavigationRequest request) {
-            if (request.url.startsWith('http://localhost/bkash-callback')) {
+            if (request.url.startsWith('http://erp.navanapharma.com:8080/ords/npl/bkash/payment')) {
               _handleCallback(request.url);
               return NavigationDecision.prevent;
             }
@@ -100,13 +92,15 @@ class _BkashPaymentScreenState extends State<BkashPaymentScreen> {
     });
 
     try {
-      final response = await _bkashService.executePayment(paymentID).timeout(
-        const Duration(seconds: 30),
-        onTimeout: () async {
-          // If execute times out, query the payment status
-          return await _bkashService.queryPayment(paymentID);
-        },
-      );
+      final response = await _bkashService
+          .executePayment(paymentID)
+          .timeout(
+            const Duration(seconds: 30),
+            onTimeout: () async {
+              // If execute times out, query the payment status
+              return await _bkashService.queryPayment(paymentID);
+            },
+          );
 
       final statusCode = response['statusCode'];
       final transactionStatus = response['transactionStatus'];
@@ -167,18 +161,11 @@ class _BkashPaymentScreenState extends State<BkashPaymentScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('bKash Payment'),
-        backgroundColor: Colors.pink,
-        foregroundColor: Colors.white,
-      ),
+      appBar: AppBar(title: const Text('bKash Payment'), backgroundColor: Colors.pink, foregroundColor: Colors.white),
       body: Stack(
         children: [
           if (_paymentID != null) WebViewWidget(controller: _webViewController),
-          if (_isLoading)
-            const Center(
-              child: CircularProgressIndicator(color: Colors.pink),
-            ),
+          if (_isLoading) const Center(child: CircularProgressIndicator(color: Colors.pink)),
         ],
       ),
     );

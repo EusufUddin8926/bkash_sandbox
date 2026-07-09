@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,16 +25,8 @@ class BkashService {
     final url = Uri.parse('$_baseUrl/tokenized/checkout/token/grant');
     final response = await http.post(
       url,
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'username': _username,
-        'password': _password,
-      },
-      body: jsonEncode({
-        'app_key': _appKey,
-        'app_secret': _appSecret,
-      }),
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'username': _username, 'password': _password},
+      body: jsonEncode({'app_key': _appKey, 'app_secret': _appSecret}),
     );
 
     if (response.statusCode == 200) {
@@ -54,16 +47,11 @@ class BkashService {
     final url = Uri.parse('$_baseUrl/tokenized/checkout/create');
     final response = await http.post(
       url,
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Authorization': token!,
-        'x-app-key': _appKey,
-      },
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': token!, 'x-app-key': _appKey},
       body: jsonEncode({
         'mode': '0011',
         'payerReference': ' ',
-        'callbackURL': 'http://localhost/bkash-callback', // Used for WebView interception
+        'callbackURL': 'http://erp.navanapharma.com:8080/ords/npl/bkash/payment',
         'amount': amount,
         'currency': 'BDT',
         'intent': intent,
@@ -83,15 +71,8 @@ class BkashService {
     final url = Uri.parse('$_baseUrl/tokenized/checkout/execute');
     final response = await http.post(
       url,
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Authorization': token!,
-        'x-app-key': _appKey,
-      },
-      body: jsonEncode({
-        'paymentID': paymentID,
-      }),
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': token!, 'x-app-key': _appKey},
+      body: jsonEncode({'paymentID': paymentID}),
     );
 
     if (response.statusCode == 200) {
@@ -106,15 +87,8 @@ class BkashService {
     final url = Uri.parse('$_baseUrl/tokenized/checkout/payment/status');
     final response = await http.post(
       url,
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Authorization': token!,
-        'x-app-key': _appKey,
-      },
-      body: jsonEncode({
-        'paymentID': paymentID,
-      }),
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'Authorization': token!, 'x-app-key': _appKey},
+      body: jsonEncode({'paymentID': paymentID}),
     );
 
     if (response.statusCode == 200) {
