@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../models/bkash_verify_response.dart';
 import '../services/bkash_service.dart';
 import 'payment_result_screen.dart';
 
@@ -80,11 +81,11 @@ class _BkashPaymentScreenState extends State<BkashPaymentScreen> {
         _isLoading = true;
       });
       try {
-        final isVerified = await _bkashService.verifyPayment(url);
-        if (isVerified) {
-          _showSuccess('Payment Successful!');
+        final verifyResponse = await _bkashService.verifyPayment(url);
+        if (verifyResponse.status == 'success' || verifyResponse.statusCode == '0000') {
+          _showSuccess(verifyResponse);
         } else {
-          _showError('Payment Verification Failed');
+          _showError(verifyResponse.message ?? 'Payment Verification Failed');
         }
       } catch (e) {
         _showError('Error verifying payment: $e');
@@ -120,17 +121,19 @@ class _BkashPaymentScreenState extends State<BkashPaymentScreen> {
     );
   }
 
-  void _showSuccess(String message) {
+  void _showSuccess(BkashVerifyResponse response) {
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
         builder: (context) => PaymentResultScreen(
           isSuccess: true,
-          paymentId: _paymentID ?? 'N/A',
+          paymentId: response.paymentID ?? _paymentID ?? 'N/A',
           amount: widget.amount,
-          invoiceRef: widget.reference,
-          message: message,
+          invoiceRef: response.invoiceNumber ?? widget.reference,
+          message: response.message ?? 'Payment Successful!',
+          trxId: response.trxID ?? '',
+          paymentExecTime: response.paymentExecTime ?? '',
         ),
       ),
     );

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import '../models/bkash_initiate_response.dart';
+import '../models/bkash_verify_response.dart';
 
 class BkashService {
   /// Initiate Payment via Backend
@@ -24,13 +25,17 @@ class BkashService {
   }
 
   /// Verify Payment via Backend Callback URL
-  Future<bool> verifyPayment(String callbackUrl) async {
+  Future<BkashVerifyResponse> verifyPayment(String callbackUrl) async {
     final url = Uri.parse(callbackUrl);
     final response = await http.get(url);
 
     if (response.statusCode == 200) {
-      return true;
+      try {
+        return BkashVerifyResponse.fromJson(jsonDecode(response.body));
+      } catch (e) {
+        throw Exception('Server returned invalid JSON. Raw response: ${response.body}');
+      }
     }
-    return false;
+    throw Exception('Failed to verify payment: ${response.statusCode} - ${response.body}');
   }
 }
