@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../services/bkash_service.dart';
+import 'payment_result_screen.dart';
 
 class BkashPaymentScreen extends StatefulWidget {
   final String amount;
@@ -28,10 +29,10 @@ class _BkashPaymentScreenState extends State<BkashPaymentScreen> {
 
   Future<void> _initPayment() async {
     try {
-      final response = await _bkashService.createPayment(widget.amount, widget.intent, widget.reference);
+      final response = await _bkashService.initiatePayment(widget.amount, widget.reference);
 
-      final bkashURL = response['bkashURL'];
-      _paymentID = response['paymentID'];
+      final bkashURL = response.bkashURL;
+      _paymentID = response.paymentID;
 
       if (bkashURL != null) {
         _initWebView(bkashURL);
@@ -59,7 +60,7 @@ class _BkashPaymentScreenState extends State<BkashPaymentScreen> {
             });
           },
           onNavigationRequest: (NavigationRequest request) {
-            if (request.url.startsWith('http://erp.navanapharma.com:8080/ords/npl/bkash/payment')) {
+            if (request.url.startsWith('https://oracleapex.com/ords/igs_web/bkash_auth/create_payment')) {
               _handleCallback(request.url);
               return NavigationDecision.prevent;
             }
@@ -73,10 +74,27 @@ class _BkashPaymentScreenState extends State<BkashPaymentScreen> {
   Future<void> _handleCallback(String url) async {
     final uri = Uri.parse(url);
     final status = uri.queryParameters['status'];
-    final paymentID = uri.queryParameters['paymentID'];
 
-    if (status == 'success' && paymentID != null) {
-      _executePayment(paymentID);
+    if (status == 'success') {
+      setState(() {
+        _isLoading = true;
+      });
+      try {
+        final isVerified = await _bkashService.verifyPayment(url);
+        if (isVerified) {
+          _showSuccess('Payment Successful!');
+        } else {
+          _showError('Payment Verification Failed');
+        }
+      } catch (e) {
+        _showError('Error verifying payment: $e');
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+        }
+      }
     } else if (status == 'cancel') {
       Navigator.pop(context, false);
     } else if (status == 'failure') {
@@ -86,74 +104,34 @@ class _BkashPaymentScreenState extends State<BkashPaymentScreen> {
     }
   }
 
-  Future<void> _executePayment(String paymentID) async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    try {
-      final response = await _bkashService
-          .executePayment(paymentID)
-          .timeout(
-            const Duration(seconds: 30),
-            onTimeout: () async {
-              // If execute times out, query the payment status
-              return await _bkashService.queryPayment(paymentID);
-            },
-          );
-
-      final statusCode = response['statusCode'];
-      final transactionStatus = response['transactionStatus'];
-      final statusMessage = response['statusMessage'];
-
-      if (statusCode == '0000' && transactionStatus == 'Completed') {
-        _showSuccess('Payment Successful!');
-      } else {
-        _showError(statusMessage ?? 'Payment Failed');
-      }
-    } catch (e) {
-      _showError('Error executing payment: $e');
-    }
-  }
-
   void _showError(String message) {
     if (!mounted) return;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('Payment Failure'),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context); // close dialog
-              Navigator.pop(context, false); // close screen, return false
-            },
-            child: const Text('OK'),
-          ),
-        ],
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PaymentResultScreen(
+          isSuccess: false,
+          paymentId: _paymentID ?? 'N/A',
+          amount: widget.amount,
+          invoiceRef: widget.reference,
+          message: message,
+        ),
       ),
     );
   }
 
   void _showSuccess(String message) {
     if (!mounted) return;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('Payment Success'),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context); // close dialog
-              Navigator.pop(context, true); // close screen, return true
-            },
-            child: const Text('OK'),
-          ),
-        ],
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PaymentResultScreen(
+          isSuccess: true,
+          paymentId: _paymentID ?? 'N/A',
+          amount: widget.amount,
+          invoiceRef: widget.reference,
+          message: message,
+        ),
       ),
     );
   }

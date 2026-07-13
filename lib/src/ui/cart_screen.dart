@@ -96,7 +96,9 @@ class CartScreen extends StatelessWidget {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                         onPressed: () async {
-                          final invoiceRef = 'INV-${DateTime.now().millisecondsSinceEpoch}';
+                          // Use a shorter string to fit in the database column (avoiding ORA-12899)
+                          final timestamp = DateTime.now().millisecondsSinceEpoch.toString();
+                          final invoiceRef = 'INV-${timestamp.substring(timestamp.length - 6)}';
                           
                           final isSuccess = await Navigator.push(
                             context,
@@ -111,23 +113,7 @@ class CartScreen extends StatelessWidget {
                           if (isSuccess == true) {
                             if (!context.mounted) return;
                             Cart().clear();
-                            showDialog(
-                              context: context,
-                              barrierDismissible: false,
-                              builder: (context) => AlertDialog(
-                                title: const Text('Order Placed!'),
-                                content: Text('Your order ($invoiceRef) has been successfully paid via bKash.'),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () {
-                                      Navigator.pop(context); // close dialog
-                                      Navigator.pop(context); // return to product list
-                                    },
-                                    child: const Text('Back to Shop'),
-                                  ),
-                                ],
-                              ),
-                            );
+                            Navigator.pop(context); // return to product list
                           }
                         },
                         child: const Text(
