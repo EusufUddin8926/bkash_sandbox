@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:http/http.dart' as http;
 
 import '../models/bkash_verify_response.dart';
 import '../services/bkash_service.dart';
@@ -9,8 +10,15 @@ class BkashPaymentScreen extends StatefulWidget {
   final String amount;
   final String intent;
   final String reference;
+  final bool isWeb;
 
-  const BkashPaymentScreen({super.key, required this.amount, this.intent = 'sale', this.reference = 'TestInvoice001'});
+  const BkashPaymentScreen({
+    super.key, 
+    required this.amount, 
+    this.intent = 'sale', 
+    this.reference = 'TestInvoice001',
+    this.isWeb = false,
+  });
 
   @override
   State<BkashPaymentScreen> createState() => _BkashPaymentScreenState();
@@ -30,7 +38,11 @@ class _BkashPaymentScreenState extends State<BkashPaymentScreen> {
 
   Future<void> _initPayment() async {
     try {
-      final response = await _bkashService.initiatePayment(widget.amount, widget.reference);
+      final response = await _bkashService.initiatePayment(
+        widget.amount, 
+        widget.reference,
+        isWeb: widget.isWeb,
+      );
 
       final bkashURL = response.bkashURL;
       _paymentID = response.paymentID;
@@ -60,10 +72,29 @@ class _BkashPaymentScreenState extends State<BkashPaymentScreen> {
               _isLoading = false;
             });
           },
-          onNavigationRequest: (NavigationRequest request) {
-            if (request.url.startsWith('https://oracleapex.com/ords/igs_web/bkash_auth/create_payment')) {
-              _handleCallback(request.url);
-              return NavigationDecision.prevent;
+          onNavigationRequest: (NavigationRequest request) async {
+            if (request.url.startsWith('https://oracleapex.com/ords/igs_web/bkash_auth/create_payment') ||
+                request.url.startsWith('https://oracleapex.com/ords/igs_web/bkash_auth/execute_payment')) {
+              
+              if (widget.isWeb) {
+                // Manually fetch the HTML and load it via loadHtmlString
+                // This forces the WebView to render the HTML visually even if the backend returns the wrong Content-Type
+                final targetUrl = request.url.replaceAll('/create_payment', '/execute_payment');
+                try {
+                  final response = await http.get(Uri.parse(targetUrl));
+                  if (mounted) {
+                     _webViewController.loadHtmlString(response.body);
+                  }
+                } catch (e) {
+                   _showError('Failed to load web receipt: $e');
+                }
+                return NavigationDecision.prevent;
+              } else {
+                if (request.url.startsWith('https://oracleapex.com/ords/igs_web/bkash_auth/create_payment')) {
+                  _handleCallback(request.url);
+                  return NavigationDecision.prevent;
+                }
+              }
             }
             return NavigationDecision.navigate;
           },

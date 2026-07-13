@@ -6,12 +6,22 @@ import '../models/bkash_verify_response.dart';
 
 class BkashService {
   /// Initiate Payment via Backend
-  Future<BkashInitiateResponse> initiatePayment(String amount, String invoiceNumber) async {
+  Future<BkashInitiateResponse> initiatePayment(String amount, String invoiceNumber, {bool isWeb = false}) async {
     final url = Uri.parse('https://oracleapex.com/ords/igs_web/bkash_auth/initiate_payment');
+    
+    final body = <String, dynamic>{
+      'amount': amount,
+      'merchantInvoiceNumber': invoiceNumber,
+    };
+
+    if (isWeb) {
+      body['callbackURL'] = 'https://oracleapex.com/ords/igs_web/bkash_auth/execute_payment';
+    }
+
     final response = await http.post(
       url,
       headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-      body: jsonEncode({'amount': amount, 'merchantInvoiceNumber': invoiceNumber}),
+      body: jsonEncode(body),
     );
 
     if (response.statusCode == 200) {
