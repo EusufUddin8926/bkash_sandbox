@@ -136,9 +136,9 @@ class _BkashPaymentScreenState extends State<BkashPaymentScreen> {
     }
   }
 
-  void _showError(String message) {
+  Future<void> _showError(String message) async {
     if (!mounted) return;
-    Navigator.pushReplacement(
+    final result = await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => PaymentResultScreen(
@@ -150,11 +150,13 @@ class _BkashPaymentScreenState extends State<BkashPaymentScreen> {
         ),
       ),
     );
+    if (!mounted) return;
+    Navigator.pop(context, result);
   }
 
-  void _showSuccess(BkashVerifyResponse response) {
+  Future<void> _showSuccess(BkashVerifyResponse response) async {
     if (!mounted) return;
-    Navigator.pushReplacement(
+    final result = await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => PaymentResultScreen(
@@ -168,6 +170,8 @@ class _BkashPaymentScreenState extends State<BkashPaymentScreen> {
         ),
       ),
     );
+    if (!mounted) return;
+    Navigator.pop(context, result);
   }
 
   @override

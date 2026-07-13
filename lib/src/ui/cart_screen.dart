@@ -126,10 +126,11 @@ class CartScreen extends StatelessWidget {
       ),
     );
 
-    if (isSuccess == true) {
-      if (!context.mounted) return;
-      Cart().clear();
-      Navigator.pop(context); // return to product list
-    }
+    if (!context.mounted) return;
+    
+    Cart().clear();
+    
+    // Always return to the product list screen whether success, cancel, or failure
+    Navigator.pop(context);
   }
 }
